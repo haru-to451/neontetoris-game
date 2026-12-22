@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON BLOCKS - GitHub Pages & Firebase Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.08), transparent 25%);
+            touch-action: manipulation;
+        }
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .neon-border {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2), inset 0 0 10px rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+        .neon-text {
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+        }
+        .neon-btn {
+            transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+            transform: translateY(-1px);
+        }
+        .neon-btn:active {
+            transform: translateY(1px);
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* キャンバスの背景グリッド */
+        #game-canvas {
+            background-color: #0b1120;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+    <!-- ヘッダー -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-cubes text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-cyber text-xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 neon-text">
+                        NEON BLOCKS
+                    </h1>
+                    <p class="text-[10px] text-slate-400 tracking-widest uppercase">GitHub Pages & Firebase Edition</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Firebase 接続ステータス -->
+                <div id="db-status-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="db-status-dot"></span>
+                    <span id="db-status-text">接続確認中...</span>
+                </div>
+                <!-- 設定・デプロイガイドボタン -->
+                <button id="open-guide-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium text-cyan-300 flex items-center gap-2 transition">
+                    <i class="fa-brands fa-github text-base"></i>
+                    <span class="hidden sm:inline">公開・設定ガイド</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col lg:flex-row gap-6 items-start justify-center">
+        
+        <!-- 左サイドバー: HOLD & ステータス (PCでは左、モバイルでは上部にコンパクト配置) -->
+        <aside class="w-full lg:w-64 flex flex-row lg:flex-col gap-3 sm:gap-4 order-2 lg:order-1">
+            <!-- HOLDピース -->
+            <div class="flex-1 bg-slate-900/70 rounded-xl p-3 sm:p-4 neon-border flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-cyan-400 tracking-wider uppercase"><i class="fa-solid fa-box-archive mr-1"></i> HOLD</span>
+                    <span class="text-[10px] text-slate-500 hidden sm:inline">C / Shift</span>
+                </div>
+                <canvas id="hold-canvas" class="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950/80 rounded-lg border border-slate-800"></canvas>
+            </div>
+
+            <!-- スコア・レベル・ライン -->
+            <div class="flex-[2] lg:flex-none bg-slate-900/70 rounded-xl p-3 sm:p-4 neon-border grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-3">
+                <div class="bg-slate-950/60 p-2 sm:p-3 rounded-lg border border-slate-800/80 text-center lg:text-left">
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Score</p>
+                    <p id="score-display" class="font-cyber text-lg sm:text-2xl font-bold text-white">0</p>
+                </div>
+                <div class="bg-slate-950/60 p-2 sm:p-3 rounded-lg border border-slate-800/80 text-center lg:text-left">
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Level</p>
+                    <p id="level-display" class="font-cyber text-lg sm:text-2xl font-bold text-cyan-400">1</p>
+                </div>
+                <div class="bg-slate-950/60 p-2 sm:p-3 rounded-lg border border-slate-800/80 text-center lg:text-left">
+                    <p class="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider">Lines</p>
+                    <p id="lines-display" class="font-cyber text-lg sm:text-2xl font-bold text-purple-400">0</p>
+                </div>
+            </div>
+
+            <!-- 操作説明 (PCのみ表示) -->
+            <div class="hidden lg:block bg-slate-900/50 rounded-xl p-4 border border-slate-800 text-xs text-slate-400 space-y-2">
+                <h3 class="font-bold text-slate-200 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-keyboard text-cyan-400"></i> キーボード操作
+                </h3>
+                <div class="flex justify-between"><span>移動</span><span class="text-slate-200 font-mono">← / → / ↓</span></div>
+                <div class="flex justify-between"><span>回転 (右/左)</span><span class="text-slate-200 font-mono">↑ / X / Z</span></div>
+                <div class="flex justify-between"><span>ハードドロップ</span><span class="text-slate-200 font-mono">Space</span></div>
+                <div class="flex justify-between"><span>ホールド</span><span class="text-slate-200 font-mono">C / Shift</span></div>
+                <div class="flex justify-between"><span>一時停止</span><span class="text-slate-200 font-mono">P / Esc</span></div>
+            </div>
+        </aside>
+
+        <!-- 中央: ゲームキャンバス -->
+        <section class="w-full lg:w-auto flex flex-col items-center order-1 lg:order-2">
+            <div class="relative rounded-xl p-2 bg-slate-900/90 neon-border shadow-2xl">
+                <!-- ゲームボード Canvas -->
+                <canvas id="game-canvas" class="rounded-lg block"></canvas>
+
+                <!-- オーバーレイ: スタート / 一時停止 / ゲームオーバー -->
+                <div id="game-overlay" class="absolute inset-2 rounded-lg bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                    <div id="overlay-icon" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-cyan-500/40 flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-gamepad text-3xl text-cyan-400"></i>
+                    </div>
+                    <h2 id="overlay-title" class="font-cyber text-2xl sm:text-3xl font-black text-white mb-2 tracking-wider">NEON BLOCKS</h2>
+                    <p id="overlay-subtitle" class="text-sm text-slate-300 mb-5 max-w-xs">
+                        ラインを揃えてハイスコアを目指そう！オンラインランキング対応。
+                    </p>
+
+                    <!-- ゲームオーバー時のみ表示されるスコアと外部APIの豆知識 -->
+                    <div id="gameover-info" class="hidden w-full max-w-xs mb-5 space-y-3">
+                        <div class="bg-slate-900/90 rounded-lg p-3 border border-slate-700">
+                            <p class="text-xs text-slate-400">今回のスコア</p>
+                            <p id="final-score" class="font-cyber text-3xl font-bold text-cyan-400">0</p>
+                        </div>
+                        <div class="bg-slate-900/80 rounded-lg p-3 border border-purple-500/30 text-left">
+                            <p class="text-[10px] text-purple-300 font-bold uppercase mb-1 flex items-center gap-1">
+                                <i class="fa-solid fa-lightbulb"></i> APIからの今日の名言・豆知識
+                            </p>
+                            <p id="api-quote-gameover" class="text-xs text-slate-300 italic leading-relaxed">読み込み中...</p>
+                        </div>
+                        <!-- スコア登録フォーム -->
+                        <div class="flex flex-col gap-2">
+                            <input type="text" id="player-name-input" maxlength="12" placeholder="プレイヤー名 (例: Player1)" 
+                                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400 text-center">
+                            <button id="save-score-btn" class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-trophy"></i> ランキングに送信
+                            </button>
+                            <p id="save-status-msg" class="text-xs text-emerald-400 hidden"></p>
+                        </div>
+                    </div>
+
+                    <button id="start-btn" class="neon-btn px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-base tracking-wide flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-play"></i>
+                        <span id="start-btn-text">ゲームスタート</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- モバイル用タッチコントローラー -->
+            <div class="w-full max-w-sm mt-4 grid grid-cols-5 gap-2 lg:hidden select-none">
+                <button id="btn-hold" class="col-span-1 py-3 rounded-xl bg-slate-800 active:bg-cyan-600 border border-slate-700 text-cyan-300 font-bold text-xs flex flex-col items-center justify-center shadow">
+                    <i class="fa-solid fa-box-archive text-base mb-0.5"></i>HOLD
+                </button>
+                <button id="btn-left" class="col-span-1 py-3 rounded-xl bg-slate-800 active:bg-slate-600 border border-slate-700 text-white text-lg flex items-center justify-center shadow">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <button id="btn-down" class="col-span-1 py-3 rounded-xl bg-slate-800 active:bg-slate-600 border border-slate-700 text-white text-lg flex items-center justify-center shadow">
+                    <i class="fa-solid fa-arrow-down"></i>
+                </button>
+                <button id="btn-right" class="col-span-1 py-3 rounded-xl bg-slate-800 active:bg-slate-600 border border-slate-700 text-white text-lg flex items-center justify-center shadow">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <button id="btn-rotate" class="col-span-1 py-3 rounded-xl bg-purple-900/80 active:bg-purple-600 border border-purple-500/50 text-purple-200 text-lg flex items-center justify-center shadow">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button id="btn-drop" class="col-span-4 py-2.5 rounded-xl bg-cyan-900/70 active:bg-cyan-600 border border-cyan-500/50 text-cyan-200 font-bold text-sm tracking-wider shadow">
+                    <i class="fa-solid fa-angles-down mr-1"></i> ハードドロップ
+                </button>
+                <button id="btn-pause" class="col-span-1 py-2.5 rounded-xl bg-slate-800 active:bg-slate-600 border border-slate-700 text-slate-300 text-sm flex items-center justify-center shadow">
+                    <i class="fa-solid fa-pause"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 右サイドバー: NEXT, オンラインランキング, 外部APIウィジェット -->
+        <aside class="w-full lg:w-72 flex flex-col gap-4 order-3">
+            <!-- NEXTピース -->
+            <div class="bg-slate-900/70 rounded-xl p-4 neon-border flex flex-col items-center">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-purple-400 tracking-wider uppercase"><i class="fa-solid fa-forward mr-1"></i> NEXT</span>
+                </div>
+                <canvas id="next-canvas" class="w-24 h-24 sm:w-28 sm:h-28 bg-slate-950/80 rounded-lg border border-slate-800"></canvas>
+            </div>
+
+            <!-- オンラインランキング (Firebase Firestore) -->
+            <div class="bg-slate-900/70 rounded-xl p-4 neon-border flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold text-amber-400 tracking-wider uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-trophy"></i> オンラインランキング
+                    </h3>
+                    <span id="user-id-badge" class="text-[10px] text-slate-500 font-mono truncate max-w-[100px]" title="認証ユーザーID">認証中...</span>
+                </div>
+                <div id="leaderboard-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-sm">
+                    <div class="text-center py-4 text-xs text-slate-500">
+                        <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> ランキングを読み込み中...
+                    </div>
+                </div>
+            </div>
+
+            <!-- 外部API連携ウィジェット (名言・豆知識 & GitHub APIステータス) -->
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-cyan-300 tracking-wider uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe"></i> 外部API情報
+                    </h3>
+                    <button id="refresh-api-btn" class="text-xs text-slate-400 hover:text-cyan-400 transition" title="APIから再取得">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                </div>
+                
+                <!-- 今日の豆知識/アドバイス API -->
+                <div class="bg-slate-950/70 rounded-lg p-3 border border-slate-800/80">
+                    <p class="text-[10px] text-slate-400 mb-1 flex items-center gap-1">
+                        <i class="fa-solid fa-comment-dots text-purple-400"></i> Advice Slip API
+                    </p>
+                    <p id="sidebar-api-quote" class="text-xs text-slate-200 leading-relaxed">取得中...</p>
+                </div>
+
+                <!-- GitHub API ステータス -->
+                <div class="bg-slate-950/70 rounded-lg p-3 border border-slate-800/80 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-brands fa-github text-slate-300 text-base"></i>
+                        <span class="text-slate-300">GitHub API</span>
+                    </div>
+                    <span id="github-status-text" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400">確認中...</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- フッター -->
+    <footer class="w-full py-4 border-t border-slate-800/60 text-center text-xs text-slate-500">
+        <p>NEON BLOCKS &copy; 2026 | Powered by HTML5 Canvas, Tailwind CSS, Firebase & Public APIs</p>
+    </footer>
+
+    <!-- GitHub Pages & Firebase 設定ガイドモーダル -->
+    <div id="guide-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-brands fa-github text-cyan-400"></i> GitHub Pages 公開 & Firebase 設定ガイド
+                </h2>
+                <button id="close-guide-btn" class="text-slate-400 hover:text-white text-xl px-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5 text-sm text-slate-300 leading-relaxed">
+                <section>
+                    <h3 class="text-cyan-400 font-bold mb-2 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 inline-flex items-center justify-center text-xs">1</span>
+                        GitHub Pages に公開する方法
+                    </h3>
+                    <ol class="list-decimal list-inside space-y-1.5 text-slate-300 ml-1">
+                        <li>GitHubで新しいリポジトリ（例: <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">neon-blocks</code>）を作成します。</li>
+                        <li>このファイルを <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">index.html</code> という名前でアップロード（コミット＆プッシュ）します。</li>
+                        <li>リポジトリの <strong>Settings</strong> → <strong>Pages</strong> を開きます。</li>
+                        <li>Sourceで <strong>Deploy from a branch</strong> を選び、Branchを <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">main</code> / <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">/ (root)</code> に設定して Save します。</li>
+                        <li>数分後、<code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">https://あなたのユーザー名.github.io/neon-blocks/</code> で遊べるようになります！</li>
+                    </ol>
+                </section>
+                <section>
+                    <h3 class="text-purple-400 font-bold mb-2 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 inline-flex items-center justify-center text-xs">2</span>
+                        自分の Firebase プロジェクトを接続する方法
+                    </h3>
+                    <p class="mb-2 text-xs text-slate-400">
+                        ※ このプレビュー環境では自動でクラウド保存に接続されますが、ご自身のGitHub Pagesで公開する際は以下の手順で自分のFirebase設定に差し替えてください。
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-slate-300 ml-1">
+                        <li><a href="https://console.firebase.google.com/" target="_blank" class="text-cyan-400 underline">Firebase Console</a> で新規プロジェクトを作成します。</li>
+                        <li><strong>Authentication</strong> → 始める → <strong>匿名 (Anonymous)</strong> を有効にします。</li>
+                        <li><strong>Firestore Database</strong> → データベースを作成します。</li>
+                        <li>プロジェクト設定からウェブアプリを追加し、発行された <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">firebaseConfig</code> を <code class="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">index.html</code> 内の該当箇所に貼り付けます。</li>
+                    </ol>
+                </section>
+                <section class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <p class="text-xs text-amber-300 font-bold mb-1"><i class="fa-solid fa-shield-halved mr-1"></i> セキュリティルールについて</p>
+                    <p class="text-xs text-slate-400">
+                        Firestoreのルールで認証済みユーザー（<code class="text-slate-300">request.auth != null</code>）のみ書き込み可能に設定することで、安全なランキングを運用できます。
+                    </p>
+                </section>
+            </div>
+            <div class="px-6 py-3 border-t border-slate-800 bg-slate-950/50 flex justify-end">
+                <button id="close-guide-footer-btn" class="px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold transition">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- カスタム通知トースト -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-cyan-500/50 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-cyan-400"></i>
+            <span id="toast-msg">通知メッセージ</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & メインスクリプト -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. Firebase 初期化 & オンラインランキング
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'neon-blocks-default';
+        let firebaseConfig = null;
+        try {
+            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        } catch (e) {
+            console.warn("Firebase設定のパースに失敗しました。デモモードで動作します。", e);
+        }
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let leaderboardData = [];
+
+        const dbStatusDot = document.getElementById('db-status-dot');
+        const dbStatusText = document.getElementById('db-status-text');
+        const userIdBadge = document.getElementById('user-id-badge');
+        const leaderboardList = document.getElementById('leaderboard-list');
+
+        function setDbStatus(state, text) {
+            dbStatusText.textContent = text;
+            dbStatusDot.className = 'w-2 h-2 rounded-full ' + (
+                state === 'online' ? 'bg-emerald-400' :
+                state === 'error' ? 'bg-rose-400' : 'bg-amber-400 animate-pulse'
+            );
+        }
+
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                setDbStatus('error', 'ローカルモード');
+                userIdBadge.textContent = 'オフライン';
+                renderLeaderboard([]);
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 認証処理 (カスタムトークン優先、なければ匿名認証)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                
+                if (currentUser) {
+                    setDbStatus('online', 'クラウド接続済');
+                    userIdBadge.textContent = currentUser.uid;
+                    userIdBadge.title = `User ID: ${currentUser.uid}`;
+                    subscribeLeaderboard();
+                }
+            } catch (err) {
+                console.error("Firebase初期化エラー:", err);
+                setDbStatus('error', '接続エラー');
+                userIdBadge.textContent = '未認証';
+                renderLeaderboard([]);
+            }
+        }
+
+        function subscribeLeaderboard() {
+            if (!db || !currentUser) return;
+            // RULE 1: /artifacts/{appId}/public/data/{collectionName}
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+            // RULE 2: 複合クエリを避け、全件取得後にJSでソート・件数制限
+            onSnapshot(colRef, (snapshot) => {
+                const scores = [];
+                snapshot.forEach((doc) => {
+                    scores.push({ id: doc.id, ...doc.data() });
+                });
+                scores.sort((a, b) => (b.score || 0) - (a.score || 0));
+                leaderboardData = scores.slice(0, 10);
+                renderLeaderboard(leaderboardData);
+            }, (error) => {
+                console.error("ランキング取得エラー:", error);
+                leaderboardList.innerHTML = `<p class="text-xs text-rose-400 text-center py-3">ランキング取得に失敗しました</p>`;
+            });
+        }
+
+        function renderLeaderboard(list) {
+            if (!list || list.length === 0) {
+                leaderboardList.innerHTML = `<div class="text-center py-4 text-xs text-slate-500">まだ記録がありません。<br>最初のハイスコアを残そう！</div>`;
+                return;
+            }
+            leaderboardList.innerHTML = list.map((item, idx) => {
+                const medalColor = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-slate-500';
+                const icon = idx < 3 ? `<i class="fa-solid fa-crown ${medalColor}"></i>` : `<span class="${medalColor} font-mono font-bold w-4 text-center">${idx + 1}</span>`;
+                const isMe = currentUser && item.uid === currentUser.uid;
+                return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg ${isMe ? 'bg-cyan-950/60 border border-cyan-500/40' : 'bg-slate-950/50 border border-slate-800/60'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${icon}
+                            <span class="truncate font-medium ${isMe ? 'text-cyan-300' : 'text-slate-200'}">${escapeHtml(item.name || 'Anonymous')}</span>
+                        </div>
+                        <span class="font-cyber text-xs font-bold text-cyan-400 ml-2">${Number(item.score || 0).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function saveHighScore(name, scoreVal, levelVal, linesVal) {
+            if (!db || !currentUser) {
+                showToast('クラウド未接続のため保存できません', 'error');
+                return false;
+            }
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+                await addDoc(colRef, {
+                    uid: currentUser.uid,
+                    name: name.trim() || 'Player',
+                    score: scoreVal,
+                    level: levelVal,
+                    lines: linesVal,
+                    createdAt: new Date().toISOString()
+                });
+                showToast('ランキングに登録しました！', 'success');
+                return true;
+            } catch (e) {
+                console.error("スコア保存エラー:", e);
+                showToast('送信に失敗しました', 'error');
+                return false;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+        }
+
+        // ==========================================
+        // 2. 外部API連携 (Advice Slip API & GitHub API)
+        // ==========================================
+        async function fetchAdviceAPI() {
+            const sidebarEl = document.getElementById('sidebar-api-quote');
+            const gameOverEl = document.getElementById('api-quote-gameover');
+            try {
+                const res = await fetch(`https://api.adviceslip.com/advice?t=${Date.now()}`);
+                if (!res.ok) throw new Error('Network error');
+                const data = await res.json();
+                const text = `"${data.slip.advice}"`;
+                sidebarEl.textContent = text;
+                gameOverEl.textContent = text;
+            } catch (e) {
+                const fallback = '"Falling blocks teach us that errors pile up, while accomplishments disappear."';
+                sidebarEl.textContent = fallback;
+                gameOverEl.textContent = fallback;
+            }
+        }
+
+        async function fetchGitHubStatus() {
+            const statusEl = document.getElementById('github-status-text');
+            try {
+                const res = await fetch('https://api.github.com/zen');
+                if (res.ok) {
+                    statusEl.textContent = 'Online (200 OK)';
+                    statusEl.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold';
+                } else {
+                    throw new Error('Status not ok');
+                }
+            } catch (e) {
+                statusEl.textContent = 'Rate Limit / Offline';
+                statusEl.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px]';
+            }
+        }
+
+        document.getElementById('refresh-api-btn').addEventListener('click', () => {
+            fetchAdviceAPI();
+            fetchGitHubStatus();
+            showToast('外部API情報を更新しました', 'info');
+        });
+
+        // ==========================================
+        // 3. トースト通知 & モーダル制御
+        // ==========================================
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+            toastMsg.textContent = msg;
+            toastIcon.className = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400' :
+                                  type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-400' :
+                                  'fa-solid fa-circle-info text-cyan-400';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        const guideModal = document.getElementById('guide-modal');
+        const toggleGuide = (show) => {
+            if (show) {
+                guideModal.classList.remove('hidden');
+                guideModal.classList.add('flex');
+            } else {
+                guideModal.classList.add('hidden');
+                guideModal.classList.remove('flex');
+            }
+        };
+        document.getElementById('open-guide-btn').addEventListener('click', () => toggleGuide(true));
+        document.getElementById('close-guide-btn').addEventListener('click', () => toggleGuide(false));
+        document.getElementById('close-guide-footer-btn').addEventListener('click', () => toggleGuide(false));
+        guideModal.addEventListener('click', (e) => { if (e.target === guideModal) toggleGuide(false); });
+
+        // ==========================================
+        // 4. テトリス風ゲームエンジン (Canvas)
+        // ==========================================
+        const COLS = 10;
+        const ROWS = 20;
+        let BLOCK_SIZE = 28;
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('next-canvas');
+        const nextCtx = nextCanvas.getContext('2d');
+        const holdCanvas = document.getElementById('hold-canvas');
+        const holdCtx = holdCanvas.getContext('2d');
+
+        // レスポンシブサイズ調整
+        function resizeCanvases() {
+            const maxH = Math.min(window.innerHeight * 0.62, 580);
+            const maxW = Math.min(window.innerWidth - 40, 320);
+            BLOCK_SIZE = Math.max(18, Math.floor(Math.min(maxH / ROWS, maxW / COLS)));
+            canvas.width = COLS * BLOCK_SIZE;
+            canvas.height = ROWS * BLOCK_SIZE;
+            nextCanvas.width = 112;
+            nextCanvas.height = 112;
+            holdCanvas.width = 96;
+            holdCanvas.height = 96;
+            if (gameState !== 'playing') draw();
+        }
+        window.addEventListener('resize', resizeCanvases);
+
+        const COLORS = [
+            null,
+            '#00f0f0', // I - Cyan
+            '#3b82f6', // J - Blue
+            '#f97316', // L - Orange
+            '#eab308', // O - Yellow
+            '#22c55e', // S - Green
+            '#a855f7', // T - Purple
+            '#ef4444'  // Z - Red
+        ];
+
+        const SHAPES = [
+            [],
+            [[0,0,0,0], [1,1,1,1], [0,0,0,0], [0,0,0,0]], // I
+            [[2,0,0], [2,2,2], [0,0,0]],                   // J
+            [[0,0,3], [3,3,3], [0,0,0]],                   // L
+            [[4,4], [4,4]],                                 // O
+            [[0,5,5], [5,5,0], [0,0,0]],                   // S
+            [[0,6,0], [6,6,6], [0,0,0]],                   // T
+            [[7,7,0], [0,7,7], [0,0,0]]                    // Z
+        ];
+
+        let board = createMatrix(COLS, ROWS);
+        let bag = [];
+        let player = {
+            pos: { x: 0, y: 0 },
+            matrix: null,
+            typeId: 0
+        };
+        let nextTypeId = 0;
+        let holdTypeId = 0;
+        let canHold = true;
+
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let gameState = 'idle'; // idle, playing, paused, gameover
+        let dropCounter = 0;
+        let dropInterval = 1000;
+        let lastTime = 0;
+        let animationId = null;
+
+        function createMatrix(w, h) {
+            return Array.from({ length: h }, () => Array(w).fill(0));
+        }
+
+        function getNextFromBag() {
+            if (bag.length === 0) {
+                bag = [1, 2, 3, 4, 5, 6, 7];
+                for (let i = bag.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [bag[i], bag[j]] = [bag[j], bag[i]];
+                }
+            }
+            return bag.pop();
+        }
+
+        function cloneMatrix(m) {
+            return m.map(row => [...row]);
+        }
+
+        function resetGame() {
+            board = createMatrix(COLS, ROWS);
+            bag = [];
+            score = 0;
+            level = 1;
+            lines = 0;
+            holdTypeId = 0;
+            canHold = true;
+            dropInterval = 1000;
+            nextTypeId = getNextFromBag();
+            spawnPiece();
+            updateUI();
+        }
+
+        function spawnPiece(typeOverride = null) {
+            player.typeId = typeOverride !== null ? typeOverride : nextTypeId;
+            player.matrix = cloneMatrix(SHAPES[player.typeId]);
+            if (typeOverride === null) {
+                nextTypeId = getNextFromBag();
+            }
+            player.pos.y = 0;
+            player.pos.x = Math.floor(COLS / 2) - Math.floor(player.matrix[0].length / 2);
+            canHold = true;
+
+            if (collide(board, player)) {
+                triggerGameOver();
+            }
+        }
+
+        function collide(arena, p) {
+            const m = p.matrix;
+            const o = p.pos;
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < m[y].length; ++x) {
+                    if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function merge(arena, p) {
+            p.matrix.forEach((row, y) => {
+                row.forEach((value, x) => {
+                    if (value !== 0) {
+                        arena[y + p.pos.y][x + p.pos.x] = value;
+                    }
+                });
+            });
+        }
+
+        function rotateMatrix(matrix, dir) {
+            const m = cloneMatrix(matrix);
+            for (let y = 0; y < m.length; ++y) {
+                for (let x = 0; x < y; ++x) {
+                    [m[x][y], m[y][x]] = [m[y][x], m[x][y]];
+                }
+            }
+            if (dir > 0) m.forEach(row => row.reverse());
+            else m.reverse();
+            return m;
+        }
+
+        function playerRotate(dir) {
+            if (gameState !== 'playing') return;
+            const pos = player.pos.x;
+            const prevMatrix = player.matrix;
+            player.matrix = rotateMatrix(player.matrix, dir);
+            let offset = 1;
+            while (collide(board, player)) {
+                player.pos.x += offset;
+                offset = -(offset + (offset > 0 ? 1 : -1));
+                if (Math.abs(offset) > player.matrix[0].length + 1) {
+                    player.matrix = prevMatrix;
+                    player.pos.x = pos;
+                    return;
+                }
+            }
+        }
+
+        function playerMove(dir) {
+            if (gameState !== 'playing') return;
+            player.pos.x += dir;
+            if (collide(board, player)) {
+                player.pos.x -= dir;
+            }
+        }
+
+        function playerDrop() {
+            if (gameState !== 'playing') return;
+            player.pos.y++;
+            if (collide(board, player)) {
+                player.pos.y--;
+                merge(board, player);
+                sweepLines();
+                spawnPiece();
+            }
+            dropCounter = 0;
+        }
+
+        function hardDrop() {
+            if (gameState !== 'playing') return;
+            while (!collide(board, player)) {
+                player.pos.y++;
+                score += 2;
+            }
+            player.pos.y--;
+            merge(board, player);
+            sweepLines();
+            spawnPiece();
+            updateUI();
+            dropCounter = 0;
+        }
+
+        function holdPiece() {
+            if (gameState !== 'playing' || !canHold) return;
+            canHold = false;
+            if (holdTypeId === 0) {
+                holdTypeId = player.typeId;
+                spawnPiece();
+            } else {
+                const temp = holdTypeId;
+                holdTypeId = player.typeId;
+                spawnPiece(temp);
+            }
+            canHold = false; // spawnPieceがtrueにするのを上書き
+        }
+
+        function sweepLines() {
+            let rowCount = 0;
+            outer: for (let y = board.length - 1; y >= 0; --y) {
+                for (let x = 0; x < board[y].length; ++x) {
+                    if (board[y][x] === 0) continue outer;
+                }
+                const row = board.splice(y, 1)[0].fill(0);
+                board.unshift(row);
+                ++y;
+                rowCount++;
+            }
+            if (rowCount > 0) {
+                const points = [0, 100, 300, 500, 800];
+                score += (points[rowCount] || 800) * level;
+                lines += rowCount;
+                level = Math.floor(lines / 10) + 1;
+                dropInterval = Math.max(100, 1000 - (level - 1) * 85);
+                updateUI();
+            }
+        }
+
+        function getGhostY() {
+            const ghost = { pos: { x: player.pos.x, y: player.pos.y }, matrix: player.matrix };
+            while (!collide(board, ghost)) {
+                ghost.pos.y++;
+            }
+            return ghost.pos.y - 1;
+        }
+
+        function drawBlock(context, x, y, colorId, size, isGhost = false) {
+            const px = x * size;
+            const py = y * size;
+            const color = COLORS[colorId];
+            if (isGhost) {
+                context.strokeStyle = color;
+                context.lineWidth = 1.5;
+                context.globalAlpha = 0.35;
+                context.strokeRect(px + 2, py + 2, size - 4, size - 4);
+                context.globalAlpha = 1.0;
+                return;
+            }
+            context.fillStyle = color;
+            context.shadowBlur = 8;
+            context.shadowColor = color;
+            context.fillRect(px + 1, py + 1, size - 2, size - 2);
+            context.shadowBlur = 0;
+
+            // ハイライト
+            context.fillStyle = 'rgba(255,255,255,0.28)';
+            context.fillRect(px + 2, py + 2, size - 4, Math.max(3, size * 0.18));
+            context.fillStyle = 'rgba(0,0,0,0.2)';
+            context.fillRect(px + 2, py + size - Math.max(3, size * 0.18) - 1, size - 4, Math.max(3, size * 0.18));
+        }
+
+        function drawPreview(context, targetCanvas, typeId) {
+            context.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+            if (!typeId) return;
+            const matrix = SHAPES[typeId];
+            const size = 20;
+            const offsetX = (targetCanvas.width - matrix[0].length * size) / 2;
+            const offsetY = (targetCanvas.height - matrix.length * size) / 2;
+            context.save();
+            context.translate(offsetX, offsetY);
+            matrix.forEach((row, y) => {
+                row.forEach((val, x) => {
+                    if (val !== 0) drawBlock(context, x, y, val, size);
+                });
+            });
+            context.restore();
+        }
+
+        function draw() {
+            // 背景クリア
+            ctx.fillStyle = '#0b1120';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // グリッド線
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= COLS; x++) {
+                ctx.beginPath(); ctx.moveTo(x * BLOCK_SIZE, 0); ctx.lineTo(x * BLOCK_SIZE, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y <= ROWS; y++) {
+                ctx.beginPath(); ctx.moveTo(0, y * BLOCK_SIZE); ctx.lineTo(canvas.width, y * BLOCK_SIZE); ctx.stroke();
+            }
+
+            // 固定ブロック
+            board.forEach((row, y) => {
+                row.forEach((val, x) => {
+                    if (val !== 0) drawBlock(ctx, x, y, val, BLOCK_SIZE);
+                });
+            });
+
+            // ゴースト & 現在のブロック
+            if (player.matrix && gameState !== 'idle') {
+                const ghostY = getGhostY();
+                player.matrix.forEach((row, y) => {
+                    row.forEach((val, x) => {
+                        if (val !== 0) {
+                            drawBlock(ctx, player.pos.x + x, ghostY + y, val, BLOCK_SIZE, true);
+                        }
+                    });
+                });
+                player.matrix.forEach((row, y) => {
+                    row.forEach((val, x) => {
+                        if (val !== 0) {
+                            drawBlock(ctx, player.pos.x + x, player.pos.y + y, val, BLOCK_SIZE);
+                        }
+                    });
+                });
+            }
+
+            drawPreview(nextCtx, nextCanvas, nextTypeId);
+            drawPreview(holdCtx, holdCanvas, holdTypeId);
+        }
+
+        function update(time = 0) {
+            if (gameState !== 'playing') return;
+            const deltaTime = time - lastTime;
+            lastTime = time;
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) {
+                playerDrop();
+            }
+            draw();
+            animationId = requestAnimationFrame(update);
+        }
+
+        function updateUI() {
+            document.getElementById('score-display').textContent = score.toLocaleString();
+            document.getElementById('level-display').textContent = level;
+            document.getElementById('lines-display').textContent = lines;
+        }
+
+        // オーバーレイ制御
+        const overlay = document.getElementById('game-overlay');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlaySubtitle = document.getElementById('overlay-subtitle');
+        const gameOverInfo = document.getElementById('gameover-info');
+        const startBtnText = document.getElementById('start-btn-text');
+        const saveScoreBtn = document.getElementById('save-score-btn');
+        const saveStatusMsg = document.getElementById('save-status-msg');
+
+        function startGame() {
+            resetGame();
+            gameState = 'playing';
+            overlay.classList.add('hidden');
+            gameOverInfo.classList.add('hidden');
+            saveScoreBtn.disabled = false;
+            saveScoreBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            saveStatusMsg.classList.add('hidden');
+            lastTime = performance.now();
+            cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(update);
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                cancelAnimationFrame(animationId);
+                overlayTitle.textContent = 'PAUSED';
+                overlaySubtitle.textContent = '一時停止中です';
+                gameOverInfo.classList.add('hidden');
+                startBtnText.textContent = 'ゲーム再開';
+                overlay.classList.remove('hidden');
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                overlay.classList.add('hidden');
+                lastTime = performance.now();
+                animationId = requestAnimationFrame(update);
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = 'gameover';
+            cancelAnimationFrame(animationId);
+            overlayTitle.textContent = 'GAME OVER';
+            overlaySubtitle.textContent = 'お疲れ様でした！';
+            document.getElementById('final-score').textContent = score.toLocaleString();
+            gameOverInfo.classList.remove('hidden');
+            startBtnText.textContent = 'もう一度プレイ';
+            overlay.classList.remove('hidden');
+            fetchAdviceAPI();
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (gameState === 'paused') togglePause();
+            else startGame();
+        });
+
+        saveScoreBtn.addEventListener('click', async () => {
+            const nameInput = document.getElementById('player-name-input').value;
+            saveScoreBtn.disabled = true;
+            const ok = await saveHighScore(nameInput, score, level, lines);
+            if (ok) {
+                saveScoreBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                saveStatusMsg.textContent = 'ランキングに登録完了！';
+                saveStatusMsg.classList.remove('hidden');
+            } else {
+                saveScoreBtn.disabled = false;
+            }
+        });
+
+        // キーボード操作
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (gameState === 'playing') {
+                switch (e.code) {
+                    case 'ArrowLeft': playerMove(-1); break;
+                    case 'ArrowRight': playerMove(1); break;
+                    case 'ArrowDown': playerDrop(); score += 1; updateUI(); break;
+                    case 'ArrowUp':
+                    case 'KeyX': playerRotate(1); break;
+                    case 'KeyZ': playerRotate(-1); break;
+                    case 'Space': hardDrop(); break;
+                    case 'KeyC':
+                    case 'ShiftLeft':
+                    case 'ShiftRight': holdPiece(); break;
+                    case 'KeyP':
+                    case 'Escape': togglePause(); break;
+                }
+                draw();
+            } else if (gameState === 'paused' && (e.code === 'KeyP' || e.code === 'Escape')) {
+                togglePause();
+            }
+        });
+
+        // モバイルタッチボタン
+        document.getElementById('btn-left').addEventListener('click', () => { playerMove(-1); draw(); });
+        document.getElementById('btn-right').addEventListener('click', () => { playerMove(1); draw(); });
+        document.getElementById('btn-down').addEventListener('click', () => { playerDrop(); score += 1; updateUI(); draw(); });
+        document.getElementById('btn-rotate').addEventListener('click', () => { playerRotate(1); draw(); });
+        document.getElementById('btn-drop').addEventListener('click', () => { hardDrop(); draw(); });
+        document.getElementById('btn-hold').addEventListener('click', () => { holdPiece(); draw(); });
+        document.getElementById('btn-pause').addEventListener('click', () => { togglePause(); });
+
+        // 初期化実行
+        window.addEventListener('load', () => {
+            resizeCanvases();
+            initFirebase();
+            fetchAdviceAPI();
+            fetchGitHubStatus();
+        });
+    </script>
+</body>
+</html>
